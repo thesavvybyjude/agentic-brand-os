@@ -1,0 +1,88 @@
+{
+  "name": "04_Outbound_Growth_Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "feedUrl": "https://nitter.net/elonmusk/rss"
+      },
+      "name": "RSS Trigger (Target Creator)",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "text": "=Write a highly insightful, non-spam reply to this post: {{$json.content}}. Brand voice: Technical, agreeable but adds a unique engineering perspective.",
+        "hasOutputParser": true
+      },
+      "name": "Contextual Reply Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini"
+      },
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [440, 480]
+    },
+    {
+      "parameters": {
+        "workflowId": "hitl_approval_id",
+        "mode": "wait"
+      },
+      "name": "Route to Next.js Inbox",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [660, 300]
+    }
+  ],
+  "connections": {
+    "RSS Trigger (Target Creator)": {
+      "main": [
+        [
+          {
+            "node": "Contextual Reply Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Contextual Reply Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contextual Reply Agent": {
+      "main": [
+        [
+          {
+            "node": "Route to Next.js Inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

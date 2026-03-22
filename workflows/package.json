@@ -1,0 +1,24 @@
+{
+  "name": "workflows",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/workflows.js",
+  "scripts": {
+    "start": "node dist/temporal-worker.js",
+    "build": "tsc",
+    "dev": "tsx watch src/temporal-worker.ts"
+  },
+  "dependencies": {
+    "@temporalio/activity": "^1.10.3",
+    "@temporalio/client": "^1.10.3",
+    "@temporalio/worker": "^1.10.3",
+    "@temporalio/workflow": "^1.10.3",
+    "shared": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.5",
+    "tsx": "^4.7.1",
+    "typescript": "^5.3.3"
+  }
+}

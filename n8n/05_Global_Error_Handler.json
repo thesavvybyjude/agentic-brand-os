@@ -1,0 +1,93 @@
+{
+  "name": "05_Global_Error_Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "channel": "#brand-automation-alerts",
+        "text": "=🚨 Workflow Failed: {{$json.execution.workflowName}}\nError: {{$json.execution.error.message}}\nExecution ID: {{$json.execution.id}}"
+      },
+      "name": "Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.execution.workflowName}}",
+              "operation": "contains",
+              "value2": "Publisher"
+            }
+          ]
+        }
+      },
+      "name": "Is Publishing Error?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "schema": "public",
+        "table": "content_items",
+        "returnAll": false,
+        "limit": 1,
+        "filters": {
+          "status": "archived_evergreen"
+        }
+      },
+      "name": "Fetch Evergreen Fallback",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [880, 200]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Alert": {
+      "main": [
+        [
+          {
+            "node": "Is Publishing Error?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Publishing Error?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Evergreen Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "brand-automation-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agentic multi-platform personal brand management system",
+  "workspaces": [
+    "shared",
+    "agents/*",
+    "workflows",
+    "dashboard"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace=dashboard\" \"npm run dev --workspace=workflows\"",
+    "typecheck": "tsc --build",
+    "lint": "eslint . --ext .ts,.tsx",
+    "db:migrate": "psql $DATABASE_URL -f database/schema.sql",
+    "db:seed": "psql $DATABASE_URL -f database/seed.sql",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "agents:start": "concurrently \"npm start --workspace=agents/strategy-agent\" \"npm start --workspace=agents/design-agent\" \"npm start --workspace=agents/publisher-agent\" \"npm start --workspace=agents/engagement-agent\" \"npm start --workspace=agents/event-agent\" \"npm start --workspace=agents/monitor-agent\"",
+    "setup": "node setup.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.5",
+    "concurrently": "^8.2.2",
+    "eslint": "^8.56.0",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}

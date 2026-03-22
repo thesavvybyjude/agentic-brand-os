@@ -1,0 +1,135 @@
+{
+  "name": "01_Master_Orchestrator",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "name": "Daily Trigger (Mon-Fri 8AM)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "workflowId": "content_writer_agent_id",
+        "mode": "wait"
+      },
+      "name": "Call Content Writer Agent",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "schema": "public",
+        "table": "content_items",
+        "columns": "brief,status",
+        "dataMode": "define",
+        "values": {
+          "value": [
+            {
+              "column": "brief",
+              "value": "={{$json.output}}"
+            },
+            {
+              "column": "status",
+              "value": "pending_review"
+            }
+          ]
+        }
+      },
+      "name": "Save to Supabase DB",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "workflowId": "hitl_approval_id",
+        "mode": "wait"
+      },
+      "name": "Wait for Human Approval (Next.js)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [880, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/user/brand-assets/dispatches",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "event_type",
+              "value": "publish_content"
+            }
+          ]
+        }
+      },
+      "name": "Publish to Networks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1120, 300]
+    }
+  ],
+  "connections": {
+    "Daily Trigger (Mon-Fri 8AM)": {
+      "main": [
+        [
+          {
+            "node": "Call Content Writer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Content Writer Agent": {
+      "main": [
+        [
+          {
+            "node": "Save to Supabase DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Supabase DB": {
+      "main": [
+        [
+          {
+            "node": "Wait for Human Approval (Next.js)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Human Approval (Next.js)": {
+      "main": [
+        [
+          {
+            "node": "Publish to Networks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

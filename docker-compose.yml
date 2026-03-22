@@ -1,0 +1,162 @@
+version: '3.9'
+
+services:
+  # ── Redis ─────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: brand-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Temporal Server ───────────────────────────────────────────────
+  temporal:
+    image: temporalio/auto-setup:1.23
+    container_name: brand-temporal
+    ports:
+      - "7233:7233"
+    environment:
+      - DB=sqlite
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  temporal-ui:
+    image: temporalio/ui:2.26
+    container_name: brand-temporal-ui
+    ports:
+      - "8080:8080"
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+    depends_on:
+      - temporal
+
+  # ── Strategy Agent ────────────────────────────────────────────────
+  strategy-agent:
+    build:
+      context: .
+      dockerfile: agents/strategy-agent/Dockerfile
+    container_name: brand-strategy-agent
+    environment:
+      - NODE_ENV=production
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Design Agent ──────────────────────────────────────────────────
+  design-agent:
+    build:
+      context: .
+      dockerfile: agents/design-agent/Dockerfile
+    container_name: brand-design-agent
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Publisher Agent ───────────────────────────────────────────────
+  publisher-agent:
+    build:
+      context: .
+      dockerfile: agents/publisher-agent/Dockerfile
+    container_name: brand-publisher-agent
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Engagement Agent ──────────────────────────────────────────────
+  engagement-agent:
+    build:
+      context: .
+      dockerfile: agents/engagement-agent/Dockerfile
+    container_name: brand-engagement-agent
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Event Agent ───────────────────────────────────────────────────
+  event-agent:
+    build:
+      context: .
+      dockerfile: agents/event-agent/Dockerfile
+    container_name: brand-event-agent
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Monitor Agent ─────────────────────────────────────────────────
+  monitor-agent:
+    build:
+      context: .
+      dockerfile: agents/monitor-agent/Dockerfile
+    container_name: brand-monitor-agent
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Temporal Worker ───────────────────────────────────────────────
+  temporal-worker:
+    build:
+      context: .
+      dockerfile: workflows/Dockerfile
+    container_name: brand-temporal-worker
+    env_file:
+      - .env
+    depends_on:
+      - temporal
+      - redis
+    restart: unless-stopped
+
+  # ── Dashboard ─────────────────────────────────────────────────────
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: brand-dashboard
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Grafana (Observability) ───────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.3.1
+    container_name: brand-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+
+volumes:
+  redis_data:
+  grafana_data:

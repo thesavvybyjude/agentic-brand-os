@@ -1,0 +1,112 @@
+{
+  "name": "06_AB_Hook_Testing_Engine",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Content Brief Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "text": "=Generate 5 distinct, high-controversy and analytical hooks for this post topic: {{$json.brief}}. Output them cleanly in an array format.",
+        "hasOutputParser": true
+      },
+      "name": "Hook Brainstorm Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o"
+      },
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [440, 480]
+    },
+    {
+      "parameters": {
+        "schemaType": "custom",
+        "schemaCustom": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"hooks\": {\n      \"type\": \"array\",\n      \"items\": {\"type\": \"string\"}\n    }\n  }\n}"
+      },
+      "name": "Array Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1,
+      "position": [640, 480]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": "public",
+        "table": "content_items",
+        "updateKey": "id",
+        "columns": "draft_hooks",
+        "dataMode": "define",
+        "values": {
+          "value": [
+            {
+              "column": "draft_hooks",
+              "value": "={{$json.hooks}}"
+            }
+          ]
+        }
+      },
+      "name": "Save 5 Hooks to DB for HITL Review",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [660, 300]
+    }
+  ],
+  "connections": {
+    "Content Brief Trigger": {
+      "main": [
+        [
+          {
+            "node": "Hook Brainstorm Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Hook Brainstorm Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Array Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Hook Brainstorm Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hook Brainstorm Agent": {
+      "main": [
+        [
+          {
+            "node": "Save 5 Hooks to DB for HITL Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
