@@ -4,3 +4,7 @@ node_modules/
 dist/
 brand_identity.json
 .DS_Store
+
+# Build artefacts
+*.tsbuildinfo
+tsc_errors.txt

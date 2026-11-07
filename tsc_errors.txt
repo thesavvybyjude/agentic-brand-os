@@ -1,6 +1,0 @@
-shared/utils/logger.ts(10,23): error TS2349: This expression is not callable.
-  Type 'typeof import("C:/Users/thesa/Downloads/New Project/node_modules/pino/pino")' has no call signatures.
-shared/utils/redis.ts(14,13): error TS2709: Cannot use namespace 'Redis' as a type.
-shared/utils/redis.ts(16,35): error TS2709: Cannot use namespace 'Redis' as a type.
-shared/utils/redis.ts(18,18): error TS2351: This expression is not constructable.
-  Type 'typeof import("C:/Users/thesa/Downloads/New Project/node_modules/ioredis/built/index")' has no construct signatures.
